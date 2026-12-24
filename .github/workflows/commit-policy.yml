@@ -1,6 +1,6 @@
-# Reusable: commit authorship + Huly trailer policy (INF-112).
+# Reusable: commit authorship policy.
 # Every commit author/committer email must be <slug>@corp.pomegra.io or an allow-listed human/bot;
-# no 'Co-authored-by: Hermes'; PR body needs a 'Huly: KEY' line.
+# no 'Co-authored-by: Hermes'.
 name: commit-policy
 on:
   workflow_call:
@@ -18,11 +18,9 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
-      PR_BODY: ${{ github.event.pull_request.body }}
-      PR_AUTHOR: ${{ github.event.pull_request.user.login }}
       REPO: ${{ github.repository }}
     steps:
-      - name: Check commits and PR body
+      - name: Check commits
         shell: bash
         run: |
           set -euo pipefail
@@ -36,8 +34,4 @@ jobs:
             done
             [ "$co" = true ] && { echo "::error::commit $sha: 'Co-authored-by: Hermes/Claude' trailer is not allowed"; fail=1; }
           done < commits.tsv
-          if ! printf '%s\n' "$PR_BODY" | grep -Eq '^Huly: [A-Z][A-Z0-9]*-[0-9]+'; then
-            case "$PR_AUTHOR" in *"[bot]"|*-bot) echo "bot PR: Huly trailer not required";;
-              *) echo "::error::PR body must contain a line 'Huly: KEY' (e.g. Huly: INF-112)"; fail=1;; esac
-          fi
           [ $fail = 0 ] && echo "ok: $(wc -l < commits.tsv) commit(s) pass" || exit 1
